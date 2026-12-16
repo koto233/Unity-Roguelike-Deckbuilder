@@ -48,14 +48,19 @@ public class Player : CharacterBase
     }
     public void RemoveCardFromDrawPile(Card card)
     {
-        _discardPile.Remove(card);
-        EventBus<DiscardPileChangedEvent>.Publish(new DiscardPileChangedEvent() { CurrentCount = DiscardPile.Count });
-
+        _drawPile.Remove(card);
+        EventBus<DrawPileChangedEvent>.Publish(new DrawPileChangedEvent() { CurrentCount = DrawPile.Count });
     }
-    public void RemoveCardFromHand(Card card)
+    public void RemoveCardFromHand(Card card, bool isExhausted = false)
     {
         _hand.Remove(card);
-        EventBus<HandChangedEvent>.Publish(new HandChangedEvent() { ChangedCards = new List<Card> { card }, Cards = Hand, Type = ChangeType.Remove });
+        EventBus<HandChangedEvent>.Publish(new HandChangedEvent()
+        {
+            ChangedCards = new List<Card> { card },
+            Cards = Hand,
+            Type = ChangeType.Remove,
+            IsExhausted = isExhausted
+        });
     }
     public void RemoveCardFromDiscardPile(Card card)
     {
@@ -63,15 +68,18 @@ public class Player : CharacterBase
         EventBus<DiscardPileChangedEvent>.Publish(new DiscardPileChangedEvent() { CurrentCount = DiscardPile.Count });
     }
     /// <summary>
-    /// 抽牌，不会重置牌堆，没有则不抽
+    /// 抽牌：抽牌堆为空时会自动把弃牌堆洗回抽牌堆。
     /// </summary>
-    /// <param name="count"></param>
-    public void DrawCards(int count, bool ignore = true)
+    public void DrawCards(int count)
     {
+        if (count <= 0) return;
+
         List<Card> drawnCards = new List<Card>();
         for (int i = 0; i < count; i++)
         {
+            CheckResetPile();
             if (DrawPile.Count == 0) break;
+
             Card card = DrawPile[0];
             _drawPile.RemoveAt(0);
             _hand.Add(card);
@@ -95,10 +103,11 @@ public class Player : CharacterBase
     /// <param name="count"></param>
     public void DrawCardInTurnStart(int count)
     {
+        if (count <= 0) return;
+
         var changedCards = new List<Card>();
         for (int i = 0; i < count; i++)
         {
-
             CheckResetPile();
             if (DrawPile.Count > 0)
             {
@@ -109,22 +118,24 @@ public class Player : CharacterBase
                 EventBus<DrawPileChangedEvent>.Publish(new DrawPileChangedEvent() { CurrentCount = DrawPile.Count });
             }
         }
-        EventBus<HandChangedEvent>.Publish(new HandChangedEvent() { Cards = Hand, ChangedCards = changedCards, Type = ChangeType.Add });
-
+        if (changedCards.Count > 0)
+        {
+            EventBus<HandChangedEvent>.Publish(new HandChangedEvent() { Cards = Hand, ChangedCards = changedCards, Type = ChangeType.Add });
+        }
     }
     /// <summary>
     /// 检查并重置牌堆   
     /// </summary>
     public void CheckResetPile()
     {
-        if (DrawPile.Count == 0)
-        {
-            _drawPile.AddRange(DiscardPile);
-            ShuffleDrawDeck();
-            _discardPile.Clear();
-            EventBus<DiscardPileChangedEvent>.Publish(new DiscardPileChangedEvent() { CurrentCount = DiscardPile.Count });
-            EventBus<DrawPileChangedEvent>.Publish(new DrawPileChangedEvent() { CurrentCount = DrawPile.Count });
-        }
+        if (DrawPile.Count > 0) return;
+        if (DiscardPile.Count == 0) return;
+
+        _drawPile.AddRange(DiscardPile);
+        ShuffleDrawDeck();
+        _discardPile.Clear();
+        EventBus<DiscardPileChangedEvent>.Publish(new DiscardPileChangedEvent() { CurrentCount = DiscardPile.Count });
+        EventBus<DrawPileChangedEvent>.Publish(new DrawPileChangedEvent() { CurrentCount = DrawPile.Count });
     }
     /// <summary>
     /// 丢弃指定牌
@@ -149,18 +160,28 @@ public class Player : CharacterBase
     /// </summary>
     public void DiscardHandOnEnd()
     {
-        var changedCards = new List<Card>(Hand);
+        // 只把真正被弃掉的牌放进 ChangedCards；Retain 牌留在手里，UI 不能把它们移除
+        var discardedCards = new List<Card>();
         for (int i = Hand.Count - 1; i >= 0; i--)
         {
             var card = Hand[i];
-            if (!card.Config.HasTrait(CardTrait.Retain))
-            {
-                _hand.RemoveAt(i);
-                _discardPile.Add(card);
-            }
+            if (card.Config.HasTrait(CardTrait.Retain))
+                continue;
+
+            _hand.RemoveAt(i);
+            _discardPile.Add(card);
+            discardedCards.Add(card);
         }
+
+        if (discardedCards.Count == 0) return;
+
         EventBus<DiscardPileChangedEvent>.Publish(new DiscardPileChangedEvent() { CurrentCount = DiscardPile.Count });
-        EventBus<HandChangedEvent>.Publish(new HandChangedEvent() { ChangedCards = changedCards, Cards = Hand, Type = ChangeType.Remove });
+        EventBus<HandChangedEvent>.Publish(new HandChangedEvent()
+        {
+            ChangedCards = discardedCards,
+            Cards = Hand,
+            Type = ChangeType.Remove
+        });
     }
     public void AddEnergy(int amount)
     {

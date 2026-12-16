@@ -120,7 +120,7 @@ public class BattlePresenter : BasePresenter<BattleView>, IHasData<BattleContext
 
     private void OnHandChanged(HandChangedEvent evt)
     {
-        RefreshHand(evt.Cards, evt.ChangedCards, evt.Type);
+        RefreshHand(evt.Cards, evt.ChangedCards, evt.Type, evt.IsExhausted);
     }
     private void OnHpChanged(HpChangedEvent evt)
     {
@@ -162,10 +162,10 @@ public class BattlePresenter : BasePresenter<BattleView>, IHasData<BattleContext
     {
         View.RefreshBlock(oldBlock, newBlock, entityType, entityId);
     }
-    private void RefreshHand(IReadOnlyList<Card> handCards, IReadOnlyList<Card> changedCards, ChangeType type)
+    private void RefreshHand(IReadOnlyList<Card> handCards, IReadOnlyList<Card> changedCards, ChangeType type, bool isExhausted = false)
     {
         _controller.UpdateCardUsability();
-        View.RefreshHand(handCards, changedCards, type);
+        View.RefreshHand(handCards, changedCards, type, isExhausted);
     }
 
     private void RefreshDrawPileCount(int count)
@@ -219,22 +219,22 @@ public class BattlePresenter : BasePresenter<BattleView>, IHasData<BattleContext
     }
     private void OnCardUp()
     {
-
+        View.ShowCardDesc("");
     }
 
     private void OnCardDown(Card card)
     {
-        switch (card.Config.Traits)
+        if (card.Config.HasTrait(CardTrait.Exhaust))
         {
-            case CardTrait.Exhaust:
-                View.ShowCardDesc("消耗：使用后不会进入弃牌堆");
-                break;
-            case CardTrait.Retain:
-                View.ShowCardDesc("保留：回合结束后保留在手牌中");
-                break;
-            default:
-                View.ShowCardDesc("");
-                break;
+            View.ShowCardDesc("消耗：使用后不会进入弃牌堆");
+        }
+        else if (card.Config.HasTrait(CardTrait.Retain))
+        {
+            View.ShowCardDesc("保留：回合结束后保留在手牌中");
+        }
+        else
+        {
+            View.ShowCardDesc("");
         }
     }
     /// <summary>

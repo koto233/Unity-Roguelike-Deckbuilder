@@ -175,9 +175,9 @@ public partial class BattleView : UIWindow
         b_EnergyText.SetText($"{energy}/{maxEnergy}");
         b_HandZone.RefreshHandState(energy);
     }
-    public void RefreshHand(IReadOnlyList<Card> hand, IReadOnlyList<Card> changedCards, ChangeType type)
+    public void RefreshHand(IReadOnlyList<Card> hand, IReadOnlyList<Card> changedCards, ChangeType type, bool isExhausted = false)
     {
-        b_HandZone.RefreshHand(hand, changedCards, type);
+        b_HandZone.RefreshHand(hand, changedCards, type, isExhausted);
     }
     public void RefreshBlock(int oldBlock, int newBlock, EntityType entityType, int entityId)
     {

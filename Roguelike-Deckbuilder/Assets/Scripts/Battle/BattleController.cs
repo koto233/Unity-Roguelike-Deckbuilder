@@ -12,6 +12,7 @@ using UnityEngine;
 public class BattleController
 {
     private NotificationService _noticeService;
+    private BattleInteractionService _interactionService;
     public BattleContext Context { get; private set; }
     public StateMachine BattleFSM { get; private set; }
     /// <summary>
@@ -24,6 +25,8 @@ public class BattleController
         Context.IsPlayerTurn = false;
         Context.CurrentTurn = 0;
         _noticeService = ServiceLocator.Get<NotificationService>();
+        _interactionService = ServiceLocator.Get<BattleInteractionService>();
+        _interactionService.SetInteractionEnabled(false);
         var configService = ServiceLocator.Get<IConfigService>();
         var cardConfigTable = configService.GetTable<CardConfig>();
         var deck = ServiceLocator.Get<PlayerDataService>().DeckCardIds;
@@ -45,6 +48,7 @@ public class BattleController
     public void BeginBattle()
     {
         Context.IsPlayerTurn = true;
+        _interactionService?.SetInteractionEnabled(true);
         // Context 和战斗 UI 都已就绪，此时通知遗物等系统应用战斗级修正
         EventBus<BattleStartedEvent>.Publish(new BattleStartedEvent { Context = Context });
         InitFsm();
@@ -52,6 +56,7 @@ public class BattleController
     }
     public void EndBattle()
     {
+        _interactionService?.SetInteractionEnabled(false);
         EventBus<DiedEvent>.Unsubscribe(OnCharacterDied);
         Context = null;
     }
@@ -68,52 +73,50 @@ public class BattleController
     }
     public bool PlayCard(Card card, Enemy target = null)
     {
-        Debug.Log("使用卡牌 " + card.Config.Name);
-        if (Context.IsPlayerTurn)
+        if (Context == null || card == null) return false;
+        if (!Context.IsPlayerTurn) return false;
+        if (BattleFSM == null || BattleFSM.CurrentState is not PlayerTurnState) return false;
+        if (!Context.Player.Hand.Contains(card))
         {
-            if (card.NeedTarget && target == null)
-            {
-                Debug.LogError("请选择目标");
-                return false;
-            }
-            Context.Attacker = Context.Player;
-            Context.Target = target;
-            if (!Context.Player.SpendEnergy(card.Config.Cost))
-            {
-                Debug.LogError("能量不足");
-                _noticeService.ShowToast("能量不足").Forget();
-                return false;
-            }
-            Context.Player.RemoveCardFromHand(card);
-            if (!card.Config.HasTrait(CardTrait.Exhaust))
-            {
-                Context.Player.AddCardToDiscardPile(card);
-            }
-            EventBus<CardEvent>.Publish(new CardEvent() { Trait = card.Config.Traits });
-            EventBus<HandChangedEvent>.Publish(new HandChangedEvent()
-            {
-                ChangedCards = new List<Card> { card },
-                Cards = Context.Player.Hand,
-                Type = ChangeType.Refresh
-            });
-            Debug.Log($"卡牌效果{card.EffectsInstance.Count} ");
-            foreach (var effect in card.EffectsInstance)
-            {
-                if (effect == null)
-                {
-                    Debug.LogError("效果实例为空");
-                    continue;
-                }
-                Debug.Log("执行效果 " + effect.GetType().Name);
-                effect.Execute(card, Context);
-            }
-
-            return true;
-        }
-        else
-        {
+            Debug.LogWarning("尝试打出一张不在手中的牌");
             return false;
         }
+
+        Debug.Log("使用卡牌 " + card.Config.Name);
+        if (card.NeedTarget && target == null)
+        {
+            Debug.LogError("请选择目标");
+            return false;
+        }
+        Context.Attacker = Context.Player;
+        Context.Target = target;
+        if (!Context.Player.SpendEnergy(card.CurrentCost))
+        {
+            Debug.LogError("能量不足");
+            _noticeService.ShowToast("能量不足").Forget();
+            return false;
+        }
+
+        bool exhausted = card.Config.HasTrait(CardTrait.Exhaust);
+        Context.Player.RemoveCardFromHand(card, exhausted);
+        if (!exhausted)
+        {
+            Context.Player.AddCardToDiscardPile(card);
+        }
+        EventBus<CardEvent>.Publish(new CardEvent() { Trait = card.Config.Traits });
+        Debug.Log($"卡牌效果{card.EffectsInstance.Count} ");
+        foreach (var effect in card.EffectsInstance)
+        {
+            if (effect == null)
+            {
+                Debug.LogError("效果实例为空");
+                continue;
+            }
+            Debug.Log("执行效果 " + effect.GetType().Name);
+            effect.Execute(card, Context);
+        }
+
+        return true;
     }
 
     public void EnemiesDetermineAction()
@@ -162,6 +165,9 @@ public class BattleController
     }
     public void StartPlayerTurn()
     {
+        Context.IsPlayerTurn = true;
+        _interactionService?.SetInteractionEnabled(true);
+
         // 玩家回合开始：清格挡、结算待执行效果和 Buff 回合开始逻辑
         Context.Player.OnTurnStart();
         Context.Player.DrawCardInTurnStart(BattleRules.InitialHandSize);
@@ -180,6 +186,14 @@ public class BattleController
             Debug.LogError("当前状态不是玩家回合，无法结束玩家回合");
             return;
         }
+        // 正在拖牌时不结束回合，避免出现“牌还在拖、回合已结束”的状态
+        if (_interactionService != null && _interactionService.IsDragging)
+        {
+            return;
+        }
+
+        Context.IsPlayerTurn = false;
+        _interactionService?.SetInteractionEnabled(false);
         Context.Player.OnTurnEnd();
         BattleFSM.ChangeState<EnemyTurnState>();
     }
@@ -215,6 +229,7 @@ public class BattleController
         if (evt.EntityType == EntityType.Player)
         {
             EventBus<DiedEvent>.Unsubscribe(OnCharacterDied);
+            _interactionService?.SetInteractionEnabled(false);
             ServiceLocator.Get<UIService>().OpenAsync<GameOverView>().Forget();
             return;
         }
@@ -224,6 +239,7 @@ public class BattleController
             if (Context.Enemies.Count == 0)
             {
                 EventBus<DiedEvent>.Unsubscribe(OnCharacterDied);
+                _interactionService?.SetInteractionEnabled(false);
                 BattleFSM.ChangeState<BattleEndState>();
             }
         }

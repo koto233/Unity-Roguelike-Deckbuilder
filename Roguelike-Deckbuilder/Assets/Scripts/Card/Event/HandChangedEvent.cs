@@ -13,7 +13,10 @@ public struct HandChangedEvent : IEvent
     public IReadOnlyList<Card> ChangedCards;
     public IReadOnlyList<Card> Cards;
     public ChangeType Type;
-
+    /// <summary>
+    /// 仅 Remove 时有效：这张牌是否因 Exhaust 被消耗（不应飞向弃牌堆）。
+    /// </summary>
+    public bool IsExhausted;
 }
 public enum ChangeType
 {
