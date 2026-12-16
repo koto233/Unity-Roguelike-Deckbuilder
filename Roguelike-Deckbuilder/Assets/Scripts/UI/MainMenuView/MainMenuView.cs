@@ -13,10 +13,26 @@ public partial class MainMenuView : UIWindow
     void OnEnable()
     {
         SubscribeEvents();
+        SetupButtonHoverEffects();
     }
     void OnDisable()
     {
         UnsubscribeEvents();
+    }
+
+    private void SetupButtonHoverEffects()
+    {
+        AddHoverEffect(b_NewGameButton);
+        AddHoverEffect(b_ContinueButton);
+        AddHoverEffect(b_SettingButton);
+        AddHoverEffect(b_QuitButton);
+    }
+
+    private static void AddHoverEffect(UnityEngine.UI.Button button)
+    {
+        if (button == null) return;
+        if (button.GetComponent<ButtonHoverScale>() == null)
+            button.gameObject.AddComponent<ButtonHoverScale>();
     }
     private void SubscribeEvents()
     {
