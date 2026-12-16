@@ -12,7 +12,8 @@ public class StrengthBuff : BaseBuff
 
     public override void OnBeforeDealDamage(CharacterBase owner, ref int damage)
     {
-        damage += Stacks;
+        // 力量是 Permanent：层数累加强度，每层增加 Config.Value（当前为 1）
+        damage += Stacks * Config.Value;
         base.OnBeforeDealDamage(owner, ref damage);
     }
 }

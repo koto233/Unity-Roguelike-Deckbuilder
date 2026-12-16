@@ -20,10 +20,11 @@ public partial class BuffItem : UIBase, ITooltipDataProvider
     }
     public TooltipData GetTooltipData()
     {
+        // Tooltip.Show 会用 Value 填充 Description 里的 {0}，这里必须传模板而不是先格式化。
         return new TooltipData
         {
-            Description = string.Format(_buff.Config.Description, _buff.Config.Value),
-            Value = _buff.Stacks
+            Description = _buff.Config.Description,
+            Value = BuffDescription.GetDisplayValue(_buff.Config, _buff.Stacks)
         };
     }
 

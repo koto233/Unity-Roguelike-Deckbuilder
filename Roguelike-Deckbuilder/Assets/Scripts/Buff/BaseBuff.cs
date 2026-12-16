@@ -23,6 +23,6 @@ public abstract class BaseBuff : IBuff
 
 public enum BuffDurationType
 {
-    TurnBased,   // 层数代表剩余回合数，每回合-1，到0移除
-    Permanent,   // 层数代表效果强度，不自动消失，需要条件移除（如驱散）
+    TurnBased,   // 层数代表剩余回合数，每回合-1；数值固定为 Config.Value，不随层数增加
+    Permanent,   // 不自动消失；层数累加强度，实际数值 = 层数 × Config.Value
 }
