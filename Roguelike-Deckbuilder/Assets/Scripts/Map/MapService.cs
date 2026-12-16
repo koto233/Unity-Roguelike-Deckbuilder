@@ -119,6 +119,19 @@ public class MapService
         RefreshInteractableStates();
     }
 
+    /// <summary>
+    /// 尝试访问节点：校验节点存在、未访问、未锁定且可到达，成功时才真正访问。
+    /// </summary>
+    public bool TryVisitNode(string id, out MapNodeData node)
+    {
+        node = GetNode(id);
+        if (node == null || node.IsLocked || node.IsVisited) return false;
+        if (!CanSelectNode(id)) return false;
+
+        VisitNode(id);
+        return true;
+    }
+
     public bool CanSelectNode(string id)
     {
         var node = GetNode(id);

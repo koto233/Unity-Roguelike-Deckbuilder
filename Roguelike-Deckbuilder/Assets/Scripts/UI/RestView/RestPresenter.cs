@@ -1,30 +1,34 @@
-using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
-using LitFramework;
 using LitFramework.Config;
 using LitFramework.UI.Core.Service;
 using UnityEngine;
 
-
 public class RestPresenter : BasePresenter<RestView>
 {
-    private UIService _uiService;
+    private readonly UIService _uiService;
+    private readonly RestService _restService;
+    private readonly IConfigService _configService;
     private int _selectedId;
 
-    public RestPresenter(RestView view) : base(view)
+    public RestPresenter(
+        RestView view,
+        UIService uiService,
+        RestService restService,
+        IConfigService configService) : base(view)
     {
+        _uiService = uiService;
+        _restService = restService;
+        _configService = configService;
     }
 
     protected override UniTask OnInitAsync()
     {
-        _uiService = ServiceLocator.Get<UIService>();
         SubscribeEvents();
         View.CloseForge();
         return UniTask.CompletedTask;
     }
+
     private void SubscribeEvents()
     {
         View.OnClickContinue += HandleClickContinue;
@@ -34,7 +38,6 @@ public class RestPresenter : BasePresenter<RestView>
         View.OnCardSelected += OnCardSelected;
     }
 
-
     private void UnsubscribeEvents()
     {
         View.OnClickContinue -= HandleClickContinue;
@@ -42,13 +45,11 @@ public class RestPresenter : BasePresenter<RestView>
         View.OnClickRest -= HandleClickRest;
         View.OnConfirmClicked -= OnConfirmUpgrade;
         View.OnCardSelected -= OnCardSelected;
-
     }
 
     private void HandleClickRest()
     {
-        var globalPlayer = ServiceLocator.Get<PlayerDataService>();
-        globalPlayer.CurrentHp += (int)(globalPlayer.MaxHp * .3f);
+        _restService.RestoreHp();
         View.ShowContinue();
     }
 
@@ -57,8 +58,6 @@ public class RestPresenter : BasePresenter<RestView>
         InitForge();
         View.OpenForge();
     }
-
-
 
     private void HandleClickContinue()
     {
@@ -73,37 +72,21 @@ public class RestPresenter : BasePresenter<RestView>
 
     public void InitForge()
     {
-        // 1. 从数据层取数据
-        var playerService = ServiceLocator.Get<PlayerDataService>();
-        var configService = ServiceLocator.Get<IConfigService>();
-        var table = configService.GetTable<CardConfig>();
-
-        var upgradeableCards = new List<Card>();
-        foreach (var cardId in playerService.DeckCardIds)
-        {
-            var config = table.Get(cardId);
-            if (config.UpgradeId > 0)
-                upgradeableCards.Add(new Card(config));
-        }
-
-        // 2. 让 View 显示数据
+        var upgradeableCards = _restService.GetUpgradeableCards();
         View.CreateUpgradeList(upgradeableCards);
-
-        // 3. 绑定 View 的事件（Presenter 掌控一切）
-
-
-        // 4. 初始状态
         _selectedId = -1;
     }
 
     private void OnCardSelected(int id)
     {
         _selectedId = id;
-        var config = ServiceLocator.Get<IConfigService>().GetTable<CardConfig>().Get(_selectedId);
-        var targetConfig = ServiceLocator.Get<IConfigService>().GetTable<CardConfig>().Get(config.UpgradeId);
-        var display = CardDisplayData.FromConfig(config);
-        var targetDisplay = CardDisplayData.FromConfig(targetConfig);
-        View.ShowConfirm(display, targetDisplay);
+        var config = _configService.GetTable<CardConfig>().Get(id);
+        if (config == null) return;
+
+        var targetConfig = _configService.GetTable<CardConfig>().Get(config.UpgradeId);
+        if (targetConfig == null) return;
+
+        View.ShowConfirm(CardDisplayData.FromConfig(config), CardDisplayData.FromConfig(targetConfig));
     }
 
     private void OnConfirmUpgrade()
@@ -114,10 +97,12 @@ public class RestPresenter : BasePresenter<RestView>
             return;
         }
 
-        // Presenter 唯一拥有调用 Service 的权限
-        var playerService = ServiceLocator.Get<PlayerDataService>();
-        var config = ServiceLocator.Get<IConfigService>().GetTable<CardConfig>().Get(_selectedId);
-        playerService.UpgradeCard(config.Id, config.UpgradeId);
+        if (!_restService.TryUpgradeCard(_selectedId, out var error))
+        {
+            Debug.LogWarning(error);
+            return;
+        }
+
         View.CloseForge();
         View.ShowContinue();
     }

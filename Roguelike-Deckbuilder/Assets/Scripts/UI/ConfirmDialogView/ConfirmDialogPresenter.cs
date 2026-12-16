@@ -1,20 +1,21 @@
 using System;
 using Cysharp.Threading.Tasks;
-using LitFramework;
 using LitFramework.UI.Core.Service;
 
 public class ConfirmDialogPresenter : BasePresenter<ConfirmDialogView>, IHasData<ConfirmDialogData>
 {
+    private readonly UIService _uiService;
     private ConfirmDialogData _data;
-    private UIService _uiService;
     private Action _onConfirm;
     private Action _onCancel;
 
-    public ConfirmDialogPresenter(ConfirmDialogView view) : base(view) { }
+    public ConfirmDialogPresenter(ConfirmDialogView view, UIService uiService) : base(view)
+    {
+        _uiService = uiService;
+    }
 
     protected override UniTask OnInitAsync()
     {
-        _uiService = ServiceLocator.Get<UIService>();
         SubscribeEvents();
         View.SetData(_data.Title, _data.Content, _data.ConfirmText, _data.CancelText);
         return UniTask.CompletedTask;
@@ -54,7 +55,9 @@ public class ConfirmDialogPresenter : BasePresenter<ConfirmDialogView>, IHasData
     {
         _data = data;
     }
-}/// <summary>
+}
+
+/// <summary>
 /// 确认弹窗数据
 /// </summary>
 public class ConfirmDialogData

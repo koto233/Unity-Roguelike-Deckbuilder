@@ -1,37 +1,39 @@
-using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
-using LitFramework;
 using LitFramework.Config;
 using LitFramework.UI.Core.Service;
 
 public class DeckPresenter : BasePresenter<DeckView>
 {
-    private UIAtlasService _uiAtlasService;
-    private CardIconService _cardIconService;
-    public DeckPresenter(DeckView view) : base(view)
+    private readonly UIService _uiService;
+    private readonly PlayerDataService _playerData;
+    private readonly IConfigService _configService;
+
+    public DeckPresenter(
+        DeckView view,
+        UIService uiService,
+        PlayerDataService playerData,
+        IConfigService configService) : base(view)
     {
+        _uiService = uiService;
+        _playerData = playerData;
+        _configService = configService;
     }
 
     protected override UniTask OnInitAsync()
     {
         SubscribeEvents();
-        var globalData = ServiceLocator.Get<PlayerDataService>();
-        var cardTable = ServiceLocator.Get<IConfigService>().GetTable<CardConfig>();
+
+        var cardTable = _configService.GetTable<CardConfig>();
         var cardDisplayDataList = new List<CardDisplayData>();
-        _uiAtlasService = ServiceLocator.Get<UIAtlasService>();
-        _cardIconService = ServiceLocator.Get<CardIconService>();
-        foreach (var cardId in globalData.DeckCardIds)
+        foreach (var cardId in _playerData.DeckCardIds)
         {
             var config = cardTable.Get(cardId);
-            cardDisplayDataList.Add(CardDisplayData.FromConfig(config));
+            if (config != null)
+                cardDisplayDataList.Add(CardDisplayData.FromConfig(config));
         }
         View.SpawnCardInList(cardDisplayDataList);
         return UniTask.CompletedTask;
-       
     }
 
     private void SubscribeEvents()
@@ -39,16 +41,16 @@ public class DeckPresenter : BasePresenter<DeckView>
         View.OnClickBack += ClickBack;
     }
 
-
-
     private void UnsubscribeEvents()
     {
         View.OnClickBack -= ClickBack;
     }
+
     private void ClickBack()
     {
-        ServiceLocator.Get<UIService>().Close<DeckView>();
+        _uiService.Close<DeckView>();
     }
+
     public override void Dispose()
     {
         UnsubscribeEvents();

@@ -1,41 +1,39 @@
-using System;
-using System.Collections;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
-using LitFramework;
-using LitFramework.Config;
-using LitFramework.FSM.Procedure;
 using LitFramework.UI.Core.Service;
-using UnityEngine;
 
 public class BattleResultPresenter : BasePresenter<BattleResultPanel>
 {
-    private BattleController _controller;
-    private IConfigService _configService;
+    private readonly UIService _uiService;
+    private readonly BattleRewardService _rewardService;
+    private readonly GameFlowService _gameFlowService;
     private List<Reward> _rewards = new();
-    public BattleResultPresenter(BattleResultPanel view) : base(view)
-    {
 
+    public BattleResultPresenter(
+        BattleResultPanel view,
+        UIService uiService,
+        BattleRewardService rewardService,
+        GameFlowService gameFlowService) : base(view)
+    {
+        _uiService = uiService;
+        _rewardService = rewardService;
+        _gameFlowService = gameFlowService;
     }
 
     protected override UniTask OnInitAsync()
     {
         SubscribeEvents();
-        _controller = ServiceLocator.Get<BattleController>();
-        // CalculateRewards();
-        _rewards.Add(new Reward() { Type = RewardType.Coin, Value = _controller.Context.GoldReward });
+        _rewards = _rewardService.ClaimBattleRewards();
         View.ShowReward(_rewards);
-        ServiceLocator.Get<PlayerDataService>().AddCoin(_rewards[0].Value);
         return UniTask.CompletedTask;
     }
-   
-
 
     private void SubscribeEvents()
     {
         View.OnSkipClick += HandleSkipClick;
         View.OnRewardItemClick += HandleRewardItemClick;
     }
+
     private void UnsubscribeEvents()
     {
         View.OnSkipClick -= HandleSkipClick;
@@ -44,21 +42,17 @@ public class BattleResultPresenter : BasePresenter<BattleResultPanel>
 
     private void HandleRewardItemClick()
     {
-        // ServiceLocator.Get<PlayerDataService>().AddCoin(_rewards[0].Value);
     }
 
     private void HandleSkipClick()
     {
-        ServiceLocator.Get<UIService>().Close<BattleResultPanel>();
-        ServiceLocator.Get<ProcedureManager>().ChangeProcedure<ProcedureMap>();
+        _uiService.Close<BattleResultPanel>();
+        _gameFlowService.ReturnToMap();
     }
 
     public override void Dispose()
     {
-
         UnsubscribeEvents();
         base.Dispose();
     }
-
-
 }

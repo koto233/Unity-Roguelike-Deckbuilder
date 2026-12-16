@@ -1,8 +1,6 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using Cysharp.Threading.Tasks;
 using LitFramework;
 using LitFramework.Config;
@@ -15,22 +13,22 @@ public class BattlePresenter : BasePresenter<BattleView>, IHasData<BattleContext
     private Enemy _currentTargetEnemy;
     private Card _selectedCard;
     private BattleContext _context;
-    private BattleController _controller;
-    private IConfigService _configService;
-    private UIAtlasService _uiAtlasService;
-    private CardIconService _cardIconService;
-    private StringBuilder _description = new();
-    public BattlePresenter(BattleView view) : base(view) { }
+    private readonly BattleController _controller;
+    private readonly IConfigService _configService;
+
+    public BattlePresenter(BattleView view, BattleController controller, IConfigService configService) : base(view)
+    {
+        _controller = controller;
+        _configService = configService;
+    }
+
     public void SetData(BattleContext context)
     {
         _context = context;
     }
+
     protected override async UniTask OnInitAsync()
     {
-        _controller = ServiceLocator.Get<BattleController>();
-        _uiAtlasService = ServiceLocator.Get<UIAtlasService>();
-        _cardIconService = ServiceLocator.Get<CardIconService>();
-        _configService = ServiceLocator.Get<IConfigService>();
         SubscribeEvents();
         await InitPlayer();
         await InitEnemies();

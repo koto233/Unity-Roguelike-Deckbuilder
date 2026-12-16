@@ -1,37 +1,37 @@
-using System;
-using System.Collections;
-using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
-using LitFramework;
 using LitFramework.UI.Core.Service;
-using UnityEngine;
 
 public class SettingPresenter : BasePresenter<SettingPanel>
 {
-    private UIService _uiService;
+    private readonly UIService _uiService;
+    private readonly GameFlowService _gameFlowService;
 
-    public SettingPresenter(SettingPanel view) : base(view)
+    public SettingPresenter(SettingPanel view, UIService uiService, GameFlowService gameFlowService) : base(view)
     {
-
+        _uiService = uiService;
+        _gameFlowService = gameFlowService;
     }
+
     protected override UniTask OnInitAsync()
     {
-        _uiService = ServiceLocator.Get<UIService>();
         SubscribeEvents();
         return UniTask.CompletedTask;
     }
+
     private void SubscribeEvents()
     {
         View.OnClickContinue += HandleClickContinue;
         View.OnClickGiveUp += HandleClickGiveUp;
         View.OnClickQuit += HandleClickQuit;
     }
+
     private void UnsubscribeEvents()
     {
         View.OnClickContinue -= HandleClickContinue;
         View.OnClickGiveUp -= HandleClickGiveUp;
         View.OnClickQuit -= HandleClickQuit;
     }
+
     private void HandleClickContinue()
     {
         _uiService.Close<SettingPanel>();
@@ -41,14 +41,11 @@ public class SettingPresenter : BasePresenter<SettingPanel>
     {
         _uiService.Close<SettingPanel>();
     }
+
     private void HandleClickQuit()
     {
-        var saveService = ServiceLocator.Get<SaveService>();
-        var produceName = ServiceLocator.Get<ProcedureManager>().CurrentProcedure.Name;
-        saveService.SaveGame(produceName);
-        Application.Quit();
+        _gameFlowService.SaveAndQuit();
     }
-
 
     public override void Dispose()
     {

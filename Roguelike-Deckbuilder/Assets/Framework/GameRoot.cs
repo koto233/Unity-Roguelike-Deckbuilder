@@ -17,6 +17,10 @@ namespace LitFramework
         public static GameRoot Instance { get; private set; }
         [SerializeField] private Canvas _uiRoot;
         private ProcedureManager _procedureManager;
+        private ShopService _shopService;
+        private RestService _restService;
+        private BattleRewardService _battleRewardService;
+        private GameFlowService _gameFlowService;
         public Canvas UIRoot => _uiRoot;
         public YooAsset.EPlayMode PlayMode = YooAsset.EPlayMode.EditorSimulateMode;
         void Awake()
@@ -43,8 +47,9 @@ namespace LitFramework
         private void Init()
         {
             InitGameServices();
+            InitProcedureManager();
             InitUI();
-            InitProcedure();
+            _procedureManager.ChangeProcedure<ProcedureInit>();
         }
         private void InitGameServices()
         {
@@ -66,6 +71,40 @@ namespace LitFramework
             ServiceLocator.Register(new EffectExecutor());
             ServiceLocator.Register(new NotificationService());
 
+            // 应用层用例服务：Presenter 通过构造函数拿到具体实例
+            var playerData = ServiceLocator.Get<PlayerDataService>();
+            var configService = ServiceLocator.Get<IConfigService>();
+            var relicService = ServiceLocator.Get<RelicService>();
+            var battleController = ServiceLocator.Get<BattleController>();
+            _shopService = new ShopService(playerData, relicService, configService);
+            _restService = new RestService(playerData, configService);
+            _battleRewardService = new BattleRewardService(battleController, playerData);
+            ServiceLocator.Register(_shopService);
+            ServiceLocator.Register(_restService);
+            ServiceLocator.Register(_battleRewardService);
+        }
+        private void InitProcedureManager()
+        {
+            var fsm = new StateMachine();
+            _procedureManager = new ProcedureManager(fsm);
+            ServiceLocator.Register(_procedureManager);
+            _procedureManager.RegisterProcedure(new ProcedureInit(_procedureManager));
+            _procedureManager.RegisterProcedure(new ProcedureTitle(_procedureManager));
+            _procedureManager.RegisterProcedure(new ProcedureBattle(_procedureManager));
+            _procedureManager.RegisterProcedure(new ProcedureMap(_procedureManager));
+            // 监听状态变化（可选）
+            fsm.OnStateChanged += (from, to) =>
+            {
+                Debug.Log($"流程状态变化: {from?.Name} → {to?.Name}");
+            };
+
+            _gameFlowService = new GameFlowService(
+                ServiceLocator.Get<PlayerDataService>(),
+                ServiceLocator.Get<MapService>(),
+                ServiceLocator.Get<RelicService>(),
+                ServiceLocator.Get<SaveService>(),
+                _procedureManager);
+            ServiceLocator.Register(_gameFlowService);
         }
         private void InitUI()
         {
@@ -83,37 +122,26 @@ namespace LitFramework
             uiService.Register<GameOverView>(UIPath.GameOverView, UILayer.Normal);
             uiService.Register<ToastView>(UIPath.ToastView, UILayer.Popup);
             uiService.Register<ConfirmDialogView>(UIPath.ConfirmDialogView, UILayer.Popup);
-            uiService.Bind<BattleResultPanel>(view => new BattleResultPresenter(view));
-            uiService.Bind<MainMenuView>(view => new MainMenuPresenter(view));
-            uiService.Bind<TopBar>(view => new TopBarPresenter(view));
-            uiService.Bind<SettingPanel>(view => new SettingPresenter(view));
-            uiService.Bind<BattleView>(view => new BattlePresenter(view));
-            uiService.Bind<MapView>(view => new MapPresenter(view));
-            uiService.Bind<DeckView>(view => new DeckPresenter(view));
-            uiService.Bind<RestView>(view => new RestPresenter(view));
-            uiService.Bind<ShopView>(view => new ShopPresenter(view));
-            uiService.Bind<EventView>(view => new EventPresenter(view));
-            uiService.Bind<GameOverView>(view => new GameOverPresenter(view));
-            uiService.Bind<ToastView>(view => new ToastPresenter(view));
-            uiService.Bind<ConfirmDialogView>(view => new ConfirmDialogPresenter(view));
 
-        }
-        private void InitProcedure()
-        {
-            var fsm = new StateMachine();
-            _procedureManager = new ProcedureManager(fsm);
-            ServiceLocator.Register(_procedureManager);
-            _procedureManager.RegisterProcedure(new ProcedureInit(_procedureManager));
-            _procedureManager.RegisterProcedure(new ProcedureTitle(_procedureManager));
-            _procedureManager.RegisterProcedure(new ProcedureBattle(_procedureManager));
-            _procedureManager.RegisterProcedure(new ProcedureMap(_procedureManager));
-            // 监听状态变化（可选）
-            fsm.OnStateChanged += (from, to) =>
-            {
-                Debug.Log($"流程状态变化: {from?.Name} → {to?.Name}");
-            };
-            _procedureManager.ChangeProcedure<ProcedureInit>();
-            // _procedureManager.SetSharedData();
+            var playerData = ServiceLocator.Get<PlayerDataService>();
+            var configService = ServiceLocator.Get<IConfigService>();
+            var battleController = ServiceLocator.Get<BattleController>();
+            var mapService = ServiceLocator.Get<MapService>();
+            var notificationService = ServiceLocator.Get<NotificationService>();
+
+            uiService.Bind<BattleResultPanel>(view => new BattleResultPresenter(view, uiService, _battleRewardService, _gameFlowService));
+            uiService.Bind<MainMenuView>(view => new MainMenuPresenter(view, uiService, _gameFlowService));
+            uiService.Bind<TopBar>(view => new TopBarPresenter(view, uiService, playerData, configService));
+            uiService.Bind<SettingPanel>(view => new SettingPresenter(view, uiService, _gameFlowService));
+            uiService.Bind<BattleView>(view => new BattlePresenter(view, battleController, configService));
+            uiService.Bind<MapView>(view => new MapPresenter(view, mapService, uiService, _gameFlowService));
+            uiService.Bind<DeckView>(view => new DeckPresenter(view, uiService, playerData, configService));
+            uiService.Bind<RestView>(view => new RestPresenter(view, uiService, _restService, configService));
+            uiService.Bind<ShopView>(view => new ShopPresenter(view, uiService, _shopService, configService, notificationService));
+            uiService.Bind<EventView>(view => new EventPresenter(view));
+            uiService.Bind<GameOverView>(view => new GameOverPresenter(view, uiService, _gameFlowService));
+            uiService.Bind<ToastView>(view => new ToastPresenter(view, uiService));
+            uiService.Bind<ConfirmDialogView>(view => new ConfirmDialogPresenter(view, uiService));
         }
     }
 

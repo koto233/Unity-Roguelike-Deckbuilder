@@ -1,16 +1,15 @@
-using System;
-using System.Collections;
-using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
-using LitFramework;
-using LitFramework.FSM.Procedure;
 using LitFramework.UI.Core.Service;
-using UnityEngine;
 
 public class GameOverPresenter : BasePresenter<GameOverView>
 {
-    public GameOverPresenter(GameOverView view) : base(view)
+    private readonly UIService _uiService;
+    private readonly GameFlowService _gameFlowService;
+
+    public GameOverPresenter(GameOverView view, UIService uiService, GameFlowService gameFlowService) : base(view)
     {
+        _uiService = uiService;
+        _gameFlowService = gameFlowService;
     }
 
     protected override UniTask OnInitAsync()
@@ -19,40 +18,35 @@ public class GameOverPresenter : BasePresenter<GameOverView>
         return UniTask.CompletedTask;
     }
 
-
     private void SubscribeEvents()
     {
         View.OnRestart += HandleRestart;
         View.OnQuit += HandleQuit;
-
     }
-
 
     private void UnsubscribeEvents()
     {
         View.OnRestart -= HandleRestart;
         View.OnQuit -= HandleQuit;
-
     }
 
     private void HandleQuit()
     {
-        Application.Quit();
+        _gameFlowService.Quit();
     }
 
     private void HandleRestart()
     {
-        ServiceLocator.Get<UIService>().Close(View);
-        ServiceLocator.Get<PlayerDataService>().Reset();
-        ServiceLocator.Get<MapService>().NewMap(1);
-        ServiceLocator.Get<RelicService>().Init();
-        ServiceLocator.Get<ProcedureManager>().ChangeProcedure<ProcedureMap>();
+        _uiService.Close(View);
+        _gameFlowService.StartNewGame();
         OpenTopBarAsync().Forget();
     }
+
     private async UniTask OpenTopBarAsync()
     {
-        await ServiceLocator.Get<UIService>().OpenAsync<TopBar>();
+        await _uiService.OpenAsync<TopBar>();
     }
+
     public override void Dispose()
     {
         UnsubscribeEvents();

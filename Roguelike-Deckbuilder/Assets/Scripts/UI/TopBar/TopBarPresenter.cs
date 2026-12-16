@@ -1,32 +1,36 @@
-using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using Cysharp.Threading.Tasks;
-using LitFramework;
 using LitFramework.Config;
 using LitFramework.EventBus;
 using LitFramework.UI.Core.Service;
-using UnityEngine;
 
 public class TopBarPresenter : BasePresenter<TopBar>
 {
-    private UIService _uiService;
-    public TopBarPresenter(TopBar view) : base(view)
-    {
+    private readonly UIService _uiService;
+    private readonly PlayerDataService _playerData;
+    private readonly IConfigService _configService;
 
+    public TopBarPresenter(
+        TopBar view,
+        UIService uiService,
+        PlayerDataService playerData,
+        IConfigService configService) : base(view)
+    {
+        _uiService = uiService;
+        _playerData = playerData;
+        _configService = configService;
     }
 
     protected override UniTask OnInitAsync()
     {
         SubscribeEvents();
-        var playerDataService = ServiceLocator.Get<PlayerDataService>();
-        View.RefreshHp(playerDataService.CurrentHp, playerDataService.MaxHp);
-        View.RefreshCoin(0, playerDataService.Coin);
-        _uiService = ServiceLocator.Get<UIService>();
-        RefreshRelics(playerDataService.RelicIds.ToList()).Forget();
+        View.RefreshHp(_playerData.CurrentHp, _playerData.MaxHp);
+        View.RefreshCoin(0, _playerData.Coin);
+        RefreshRelics(_playerData.RelicIds.ToList()).Forget();
         return UniTask.CompletedTask;
     }
+
     private void SubscribeEvents()
     {
         View.OnClickSetting += HandleClickSetting;
@@ -37,8 +41,6 @@ public class TopBarPresenter : BasePresenter<TopBar>
         EventBus<RelicChangedEvent>.Subscribe(HandleRelicChanged);
         EventBus<TooltipShowEvent>.Subscribe(OnHoverEvent);
     }
-
-
 
     private void UnsubscribeEvents()
     {
@@ -55,21 +57,25 @@ public class TopBarPresenter : BasePresenter<TopBar>
     {
         RefreshRelics(@event.RelicIds).Forget();
     }
+
     private async UniTask RefreshRelics(List<int> ids)
     {
-        var table = ServiceLocator.Get<IConfigService>().GetTable<RelicConfig>();
+        var table = _configService.GetTable<RelicConfig>();
         var relicDataList = new List<RelicDisplayData>();
         foreach (var relicId in ids)
         {
             var relicConfig = table.Get(relicId);
+            if (relicConfig == null) continue;
             relicDataList.Add(await RelicDisplayData.FromConfig(relicConfig));
         }
         View.RefreshRelics(relicDataList);
     }
-    private async void HandleClickSetting()
+
+    private void HandleClickSetting()
     {
         _uiService.OpenAsync<SettingPanel>().Forget();
     }
+
     private void OnHoverEvent(TooltipShowEvent @event)
     {
         if (!@event.IsHovering || @event.Type != TooltipType.Relic)
@@ -79,14 +85,16 @@ public class TopBarPresenter : BasePresenter<TopBar>
         }
         View.ShowToolTip(@event.Data, @event.Position);
     }
+
     private void HandleClickMap()
     {
-        // _uiService.OpenAsync<UIMap>().Forget();
     }
+
     private void HandleClickDeck()
     {
         _uiService.OpenAsync<DeckView>().Forget();
     }
+
     private void HandleHpChanged(HpChangedEvent @event)
     {
         if (@event.EntityType != EntityType.Player) return;
@@ -98,12 +106,9 @@ public class TopBarPresenter : BasePresenter<TopBar>
         View.RefreshCoin(@event.OldValue, @event.NewValue);
     }
 
-
     public override void Dispose()
     {
         UnsubscribeEvents();
         base.Dispose();
     }
-
-
 }
