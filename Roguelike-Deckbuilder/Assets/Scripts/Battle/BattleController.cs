@@ -58,6 +58,8 @@ public class BattleController
     {
         _interactionService?.SetInteractionEnabled(false);
         EventBus<DiedEvent>.Unsubscribe(OnCharacterDied);
+        BattleFSM?.Destroy();
+        BattleFSM = null;
         Context = null;
     }
 
@@ -133,15 +135,22 @@ public class BattleController
         {
             enemy.OnTurnStart();
         }
+        if (Context.Player.CurrentHp <= 0)
+            return TurnResult.PlayerLose;
 
         foreach (var enemy in Context.Enemies.ToList())
         {
             if (enemy.CurrentHp <= 0) continue;
             // 3. 视觉延迟
             await UniTask.Delay(300);
+            if (Context.Player.CurrentHp <= 0)
+                return TurnResult.PlayerLose;
 
             // 4. 执行
             enemy.ExecuteIntent();
+            // 玩家死亡后立刻结束敌人回合，避免旧回合的协程继续操作新一局战斗
+            if (Context.Player.CurrentHp <= 0)
+                return TurnResult.PlayerLose;
 
             // 5. 间隔
             await UniTask.Delay(500);
@@ -149,7 +158,6 @@ public class BattleController
 
         if (Context.Player.CurrentHp <= 0)
         {
-            ServiceLocator.Get<UIService>().OpenAsync<GameOverView>().Forget();
             return TurnResult.PlayerLose;
         }
 
@@ -229,8 +237,12 @@ public class BattleController
         if (evt.EntityType == EntityType.Player)
         {
             EventBus<DiedEvent>.Unsubscribe(OnCharacterDied);
+            Context.IsPlayerTurn = false;
             _interactionService?.SetInteractionEnabled(false);
-            ServiceLocator.Get<UIService>().OpenAsync<GameOverView>().Forget();
+            var uiService = ServiceLocator.Get<UIService>();
+            // 先关掉战斗界面，再显示结算，避免 GameOver 下方还留着可交互/遮挡地图的旧 BattleView
+            uiService.Close<BattleView>();
+            uiService.OpenAsync<GameOverView>().Forget();
             return;
         }
         if (evt.EntityType == EntityType.Enemy)

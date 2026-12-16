@@ -249,6 +249,18 @@ namespace LitFramework.UI.Core.Service
             return _opened.ContainsKey(typeof(TView));
         }
 
+        /// <summary>
+        /// 关闭当前所有已打开的窗口（按打开顺序逆序）。
+        /// 用于重开游戏等需要彻底清掉上一局界面的场景。
+        /// </summary>
+        public void CloseAll()
+        {
+            var types = _opened.Keys.ToList();
+            for (int i = types.Count - 1; i >= 0; i--)
+                CloseCore(types[i]);
+            _backStack.Clear();
+        }
+
         public void Dispose()
         {
             // 逆序关闭，避免依赖问题

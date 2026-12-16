@@ -68,10 +68,8 @@ public class Enemy : CharacterBase
     }
     protected override void OnDeath()
     {
-        if (Config.Rarity == 3)
-        {
-            ServiceLocator.Get<UIService>().OpenAsync<GameOverView>().Forget();
-        }
+        // 敌人死亡只负责发出 DiedEvent；胜负界面统一由 BattleController 处理。
+        // 旧逻辑在 Boss（Rarity == 3）死亡时打开 GameOverView，会导致胜利时叠出 GameOver 界面。
         base.OnDeath();
     }
 }

@@ -34,6 +34,7 @@ namespace LitFramework.FSM.Procedure
 
         public override void OnExit()
         {
+            _battleController?.EndBattle();
             CleanupBattleAsync().Forget();
         }
 

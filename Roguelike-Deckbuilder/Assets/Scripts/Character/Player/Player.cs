@@ -220,7 +220,7 @@ public class Player : CharacterBase
     }
     protected override void OnDeath()
     {
-        ServiceLocator.Get<UIService>().OpenAsync<GameOverView>().Forget();
+        // GameOver 界面由 BattleController.OnCharacterDied 统一处理，避免重复打开
         base.OnDeath();
     }
 

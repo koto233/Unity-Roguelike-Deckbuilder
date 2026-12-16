@@ -66,8 +66,12 @@ public class TopBarPresenter : BasePresenter<TopBar>
         {
             var relicConfig = table.Get(relicId);
             if (relicConfig == null) continue;
-            relicDataList.Add(await RelicDisplayData.FromConfig(relicConfig));
+            var relicData = await RelicDisplayData.FromConfig(relicConfig);
+            // 重开游戏时 TopBar 会被关闭并重建，异步加载可能仍在进行
+            if (View == null) return;
+            relicDataList.Add(relicData);
         }
+        if (View == null) return;
         View.RefreshRelics(relicDataList);
     }
 
