@@ -61,12 +61,22 @@ public class EffectExecutor
         }
     }
 
+    /// <summary>
+    /// 只计算攻击方/受击方 Buff 对伤害的修正（力量、虚弱、缩小、易伤等），
+    /// 不扣格挡、不改变任何状态，供意图预览和实际伤害共用，保证显示与结算一致。
+    /// </summary>
+    public static int ApplyDamageModifiers(int amount, CharacterBase attacker, CharacterBase target)
+    {
+        if (amount <= 0) return 0;
+        attacker?.BuffManager.OnBeforeDealDamage(ref amount);
+        target?.BuffManager.OnBeforeTakeDamage(ref amount);
+        return Math.Max(0, amount);
+    }
+
     public void Damage(int amount, CharacterBase attacker, CharacterBase target)
     {
         if (target == null || amount <= 0) return;
-        attacker.BuffManager.OnBeforeDealDamage(ref amount);
-        // 计算buff
-        target.BuffManager.OnBeforeTakeDamage(ref amount);
+        amount = ApplyDamageModifiers(amount, attacker, target);
         // 计算护盾
         int blockAbsorb = Math.Min(target.Block, amount);
         if (blockAbsorb > 0)

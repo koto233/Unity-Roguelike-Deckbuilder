@@ -147,7 +147,7 @@ public class BattleController
                 return TurnResult.PlayerLose;
 
             // 4. 执行
-            enemy.ExecuteIntent();
+            enemy.ExecuteCurrentAction();
             // 玩家死亡后立刻结束敌人回合，避免旧回合的协程继续操作新一局战斗
             if (Context.Player.CurrentHp <= 0)
                 return TurnResult.PlayerLose;

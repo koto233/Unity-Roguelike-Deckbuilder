@@ -32,7 +32,7 @@ public static class BattleContextFactory
                 Debug.LogError($"敌人配置不存在: {key}");
                 continue;
             }
-            var ai = EnemyAIFactory.Create(config.Key);
+            var ai = new EnemyBehaviorAI(config.Behavior);
             enemiesRarity.Add(config.Rarity);
             battleContext.Enemies.Add(new Enemy(config, ai));
         }

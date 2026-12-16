@@ -2,155 +2,107 @@
   "0": {
     "Id": 0,
     "Name": "缩小",
-    "Intents": [
-      {
-        "IntentId": 0,
-        "Value": 4
-      }
+    "Effects": [
+      { "Type": "ApplyBuff", "Target": "Player", "BuffId": 4, "Stacks": 1 }
     ]
   },
   "1": {
     "Id": 1,
     "Name": "大啃",
-    "Intents": [
-      {
-        "IntentId": 1,
-        "Value": 7
-      }
+    "Effects": [
+      { "Type": "Damage", "Target": "Player", "Amount": 7, "Hits": 1 }
     ]
   },
   "2": {
     "Id": 2,
     "Name": "践踏",
-    "Intents": [
-      {
-        "IntentId": 1,
-        "Value": 13
-      }
+    "Effects": [
+      { "Type": "Damage", "Target": "Player", "Amount": 13, "Hits": 1 }
     ]
   },
   "3": {
     "Id": 3,
     "Name": "冲撞",
-    "Intents": [
-      {
-        "IntentId": 1,
-        "Value": 4
-      }
+    "Effects": [
+      { "Type": "Damage", "Target": "Player", "Amount": 4, "Hits": 1 }
     ]
   },
   "4": {
     "Id": 4,
     "Name": "黏糊射击",
-    "Intents": [
-      {
-        "IntentId": 2,
-        "Value": 15
-      }
+    "Effects": [
+      { "Type": "AddCardToDiscard", "CardId": 15, "Count": 1 }
     ]
   },
   "5": {
     "Id": 5,
     "Name": "戳刺扑击",
-    "Intents": [
-      {
-        "IntentId": 1,
-        "Value": 11
-      }
+    "Effects": [
+      { "Type": "Damage", "Target": "Player", "Amount": 11, "Hits": 1 }
     ]
   },
   "6": {
     "Id": 6,
     "Name": "飞扑",
-    "Intents": [
-      {
-        "IntentId": 1,
-        "Value": 17
-      }
+    "Effects": [
+      { "Type": "Damage", "Target": "Player", "Amount": 17, "Hits": 1 }
     ]
   },
   "7": {
     "Id": 7,
     "Name": "啄击",
-    "Intents": [
-      {
-        "IntentId": 5,
-        "Value": 3
-      }
+    "Effects": [
+      { "Type": "Damage", "Target": "Player", "Amount": 3, "Hits": 3 }
     ]
   },
   "8": {
     "Id": 8,
     "Name": "墨迹",
-    "Intents": [
-      {
-        "IntentId": 1,
-        "Value": 7
-      }
+    "Effects": [
+      { "Type": "Damage", "Target": "Player", "Amount": 7, "Hits": 1 }
     ]
   },
   "9": {
     "Id": 9,
     "Name": "墨水长枪",
-    "Intents": [
-      {
-        "IntentId": 4,
-        "Value": 6
-      }
+    "Effects": [
+      { "Type": "Damage", "Target": "Player", "Amount": 6, "Hits": 2 }
     ]
   },
   "10": {
     "Id": 10,
     "Name": "肢解",
-    "Intents": [
-      {
-        "IntentId": 1,
-        "Value": 26
-      },
-      {
-        "IntentId": 2,
-        "Value": 4
-      }
+    "Effects": [
+      { "Type": "Damage", "Target": "Player", "Amount": 26, "Hits": 1 },
+      { "Type": "AddCardToDiscard", "CardId": 4, "Count": 1 }
     ]
   },
   "11": {
     "Id": 11,
     "Name": "准备",
-    "Intents": [
-      {
-        "IntentId": 3,
-        "Value": 3
-      }
+    "Effects": [
+      { "Type": "ApplyBuff", "Target": "Self", "BuffId": 3, "Stacks": 1 }
     ]
   },
   "12": {
     "Id": 12,
     "Name": "沉睡",
-    "Intents": [
-      {
-        "IntentId": 6,
-        "Value": 0
-      }
+    "Effects": [
+      { "Type": "Sleep" }
     ]
   },
   "13": {
     "Id": 13,
     "Name": "唤醒",
-    "Intents": [
-      {
-        "IntentId": 3,
-        "Value": 3
-      }
+    "Effects": [
+      { "Type": "ApplyBuff", "Target": "Self", "BuffId": 3, "Stacks": 1 }
     ]
   },
   "14": {
     "Id": 14,
     "Name": "斩击",
-    "Intents": [
-      {
-        "IntentId": 5,
-        "Value": 13
-      }
+    "Effects": [
+      { "Type": "Damage", "Target": "Player", "Amount": 13, "Hits": 3 }
     ]
   }
 }

@@ -51,7 +51,6 @@ namespace LitFramework.FSM.Procedure
                 svc.LoadDictTableAsync<CardEffectsConfig>(ConfigPaths.CardEffects),
                 svc.LoadDictTableAsync<EnemyConfig>(ConfigPaths.Enemy),
                 svc.LoadDictTableAsync<BuffConfig>(ConfigPaths.Buff),
-                svc.LoadDictTableAsync<IntentConfig>(ConfigPaths.Intent),
                 svc.LoadListTableAsync<MapConfig>(ConfigPaths.Map),
                 svc.LoadDictTableAsync<EncounterConfig>(ConfigPaths.Encounter),
                 svc.LoadDictTableAsync<PlayerInitConfig>(ConfigPaths.PlayerInit),
@@ -80,7 +79,6 @@ namespace LitFramework.FSM.Procedure
         public const string CardEffects = "Assets/Config/Json/CardEffects.json";
         public const string Enemy = "Assets/Config/Json/EnemyConfig.json";
         public const string Buff = "Assets/Config/Json/BuffConfig.json";
-        public const string Intent = "Assets/Config/Json/IntentConfig.json";
         public const string Map = "Assets/Config/Json/MapConfig.json";
         public const string Encounter = "Assets/Config/Json/EncounterConfig.json";
         public const string PlayerInit = "Assets/Config/Json/PlayerInitConfig.json";

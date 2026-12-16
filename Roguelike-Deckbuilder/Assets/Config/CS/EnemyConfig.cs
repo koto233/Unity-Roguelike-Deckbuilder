@@ -4,7 +4,7 @@
 // 1. 每个 Sheet 形成一个 Struct 定义, Sheet 的名称作为 Struct 的名称
 // 2. 表格约定：第一行是变量名称，第二行是变量类型
 
-// Generate From D:\GIT\Unity-Roguelike-Deckbuilder\Roguelike-Deckbuilder\Assets\Config\Excel\EnemyConfig.xlsx.xlsx
+// Generate From D:\GIT\Unity-Roguelike-Deckbuilder\Roguelike-Deckbuilder\Assets\Config\Excel\EnemyConfig.xlsx
 using System;
 
 [Serializable]
@@ -15,7 +15,7 @@ public class EnemyConfig : IConfig
 	public string Name; // 名称
 	public int Rarity; // 稀有度
 	public int MaxHp; // 血量
-	public int[] Actions; // 行为
+	public EnemyBehaviorConfig Behavior; // 行动模式：开场阶段 + 循环阶段
 }
 
 

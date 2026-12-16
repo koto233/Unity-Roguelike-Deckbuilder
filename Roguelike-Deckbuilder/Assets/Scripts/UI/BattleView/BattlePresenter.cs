@@ -15,6 +15,7 @@ public class BattlePresenter : BasePresenter<BattleView>, IHasData<BattleContext
     private BattleContext _context;
     private readonly BattleController _controller;
     private readonly IConfigService _configService;
+    private readonly Dictionary<int, int> _intentRefreshVersions = new();
 
     public BattlePresenter(BattleView view, BattleController controller, IConfigService configService) : base(view)
     {
@@ -276,12 +277,23 @@ public class BattlePresenter : BasePresenter<BattleView>, IHasData<BattleContext
         if (owner is Player)
         {
             View.PlayerView.RefreshBuffs(owner.BuffManager.AllBuffs.ToList());
+            // 玩家身上的易伤等减益会改变敌人攻击的预览伤害，刷新全部敌人的意图
+            RefreshAllEnemyIntents();
         }
         else if (owner is Enemy enemy)
         {
             var enemyView = View.GetEnemyView(enemy.InstanceId);
             enemyView?.RefreshBuffs(owner.BuffManager.AllBuffs.ToList());
+            // 敌人的力量/虚弱/缩小会改变它当前攻击意图的预览数字
+            RefreshEnemyIntent(enemy.InstanceId, enemy.CurrentActionId);
         }
+    }
+
+    private void RefreshAllEnemyIntents()
+    {
+        if (_context == null) return;
+        foreach (var enemy in _context.Enemies)
+            RefreshEnemyIntent(enemy.InstanceId, enemy.CurrentActionId);
     }
     private void OnHoverEvent(TooltipShowEvent evt)
     {
@@ -308,23 +320,39 @@ public class BattlePresenter : BasePresenter<BattleView>, IHasData<BattleContext
 
     private void OnEnemyIntentChanged(IntentEvent evt)
     {
-        RefreshEnemyIntent(evt.InstanceId, evt.IntentEntries).Forget();
+        RefreshEnemyIntent(evt.InstanceId, evt.ActionId);
     }
-    private async UniTaskVoid RefreshEnemyIntent(int instanceId, IntentEntry[] intentEntries)
+
+    /// <summary>
+    /// 异步生成并刷新一个敌人的意图预览。用版本号防止旧的异步加载结果覆盖新结果。
+    /// </summary>
+    private void RefreshEnemyIntent(int instanceId, int actionId)
     {
-        var displayDataList = new List<IntentDisplayData>();
-        foreach (var entry in intentEntries)
-        {
-            var config = _configService.GetTable<IntentConfig>().Get(entry.IntentId);
-            var displayData = await IntentDisplayData.CreateAsync(config, entry.Value);
-            displayDataList.Add(displayData);
-        }
-        View.RefreshEnemyIntent(instanceId, displayDataList);
+        if (_context == null || actionId < 0) return;
+        var enemy = _context.Enemies.FirstOrDefault(e => e.InstanceId == instanceId);
+        if (enemy == null) return;
+        var action = _configService.GetTable<ActionConfig>().Get(actionId);
+        if (action == null) return;
+
+        int version = _intentRefreshVersions.TryGetValue(instanceId, out var oldVersion) ? oldVersion + 1 : 1;
+        _intentRefreshVersions[instanceId] = version;
+        RefreshEnemyIntentAsync(enemy, action, version).Forget();
+    }
+
+    private async UniTaskVoid RefreshEnemyIntentAsync(Enemy enemy, ActionConfig action, int version)
+    {
+        var displayDataList = await IntentDisplayData.CreateForActionAsync(action, enemy, _context.Player);
+        if (View == null) return;
+        if (!_intentRefreshVersions.TryGetValue(enemy.InstanceId, out var currentVersion)
+            || currentVersion != version)
+            return;
+        View.RefreshEnemyIntent(enemy.InstanceId, displayDataList);
     }
     public override void Dispose()
     {
 
         UnSubscribeEvents();
+        _intentRefreshVersions.Clear();
         base.Dispose();
     }
 

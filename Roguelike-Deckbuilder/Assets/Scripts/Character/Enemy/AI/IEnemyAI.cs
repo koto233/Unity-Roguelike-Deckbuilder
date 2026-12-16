@@ -1,10 +1,8 @@
-using System.Collections.Generic;
-
+/// <summary>
+/// 敌人行动选择器。实现类只负责决定“本回合用哪个 ActionId”，
+/// 伤害、Buff、塞牌等效果由 Enemy 根据 ActionConfig.Effects 统一执行。
+/// </summary>
 public interface IEnemyAI
 {
-    /// <summary>
-    /// 决定本回合使用哪个action
-    /// </summary>
-    /// <returns></returns>
-     int DecideAction(int[] ActionsIds);
+    int DecideAction(Enemy enemy);
 }
