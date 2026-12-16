@@ -28,7 +28,7 @@ namespace LitFramework.Config
             }
             catch (Exception e)
             {
-                Debug.LogError($"配置表格式错误：{jsonPath}");
+                Debug.LogError($"配置表格式错误：{jsonPath}\n{e.Message}");
                 return;
             }
             _tables[typeof(T)] = new DictConfigTable<T>(dict);

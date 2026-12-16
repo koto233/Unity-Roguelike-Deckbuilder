@@ -40,8 +40,7 @@ public class FloatingTextItem : UIBase
     public async UniTask PlayAsync(string text, Vector2 screenPos, bool isCritical)
     {
         _damageText.SetText(text);
-        // _damageText.fontSize = isCritical ? _fontSize * 1.8f : _fontSize;
-        _damageText.fontSize = _fontSize;
+        _damageText.fontSize = isCritical ? _fontSize * _criticalFontSizeMultiplier : _fontSize;
         _canvasGroup.alpha = 1f;
         float randomOffset = Random.Range(-30f, 30f);
         screenPos.x += randomOffset;
@@ -52,8 +51,8 @@ public class FloatingTextItem : UIBase
 
         // 核心动画序列：上飘 + 渐隐 + 轻微缩放
         var sequence = DOTween.Sequence();
-        sequence.Join(_rectTransform.DOMoveY(_startPos.y + _distance, 0.8f).SetEase(Ease.OutCubic));
-        sequence.Join(_canvasGroup.DOFade(0f, 0.8f).SetEase(Ease.InQuad));
+        _ = sequence.Join(_rectTransform.DOMoveY(_startPos.y + _distance, 0.8f).SetEase(Ease.OutCubic));
+        _ = sequence.Join(_canvasGroup.DOFade(0f, 0.8f).SetEase(Ease.InQuad));
         // if (isCritical)
         // {
         //     sequence.Insert(0, _rectTransform.DOScale(0.5f, 0.1f).From().SetEase(Ease.OutBack));

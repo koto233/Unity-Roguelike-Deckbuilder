@@ -10,7 +10,6 @@ namespace LitFramework.Asset
     {
         private string _packageName;
         private EPlayMode _playMode;
-        private Action<bool> _completionCallback;
         private FileSystemParameters _fileSystemParams;
         public YooAssetUpdater(string packageName = "DefaultPackage", EPlayMode playMode = EPlayMode.EditorSimulateMode)
         {
@@ -84,7 +83,6 @@ namespace LitFramework.Asset
             else
             {
                 Debug.LogError($"资源包初始化失败：{initOperation.Error}");
-                _completionCallback?.Invoke(false);
                 return;  // 初始化失败，直接停止后续步骤
             }
 
@@ -94,7 +92,6 @@ namespace LitFramework.Asset
             if (reqVersionOp.Status != EOperationStatus.Succeeded)
             {
                 Debug.LogError($"获取版本失败：{reqVersionOp.Error}");
-                _completionCallback?.Invoke(false);
                 return;
             }
             string packageVersion = reqVersionOp.PackageVersion;
@@ -109,12 +106,10 @@ namespace LitFramework.Asset
             if (loadManifestOp.Status == EOperationStatus.Succeeded)
             {
                 Debug.Log("清单加载成功，更新流程完成！");
-                _completionCallback?.Invoke(true);
             }
             else
             {
                 Debug.LogError($"清单加载失败：{loadManifestOp.Error}");
-                _completionCallback?.Invoke(false);
             }
         }
     }

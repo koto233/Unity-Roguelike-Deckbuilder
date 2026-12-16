@@ -54,6 +54,8 @@ public class ConfirmDialogPresenter : BasePresenter<ConfirmDialogView>, IHasData
     public void SetData(ConfirmDialogData data)
     {
         _data = data;
+        _onConfirm = data?.OnConfirm;
+        _onCancel = data?.OnCancel;
     }
 }
 

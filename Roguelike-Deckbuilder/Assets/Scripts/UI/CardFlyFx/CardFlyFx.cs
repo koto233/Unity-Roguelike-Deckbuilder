@@ -12,8 +12,6 @@ using UnityEngine;
 public class CardFlyFx : MonoBehaviour
 {
     private Tween _flyTween;
-    private Tween _scaleTween;
-    private Tween _fadeTween;
 
     /// <summary>
     /// 飞向目标（弧线轨迹、自动回收）
@@ -57,7 +55,5 @@ public class CardFlyFx : MonoBehaviour
     private void OnDestroy()
     {
         _flyTween?.Kill();
-        _scaleTween?.Kill();
-        _fadeTween?.Kill();
     }
 }
