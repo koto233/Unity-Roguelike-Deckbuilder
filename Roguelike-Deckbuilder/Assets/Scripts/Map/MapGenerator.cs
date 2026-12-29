@@ -1,9 +1,12 @@
-using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using LitFramework;
-using LitFramework.Config;
 using UnityEngine;
+
+/// <summary>
+/// 参考《杀戮尖塔》的地图房间分配思路：
+/// 先生成路径和父/子关系，再把按比例计算好数量的房间类型列表打乱，
+/// 逐行逐列取“第一个符合放置规则的房间类型”。不直接按权重逐格随机。
+/// </summary>
 public static class MapGenerator
 {
     public static Dictionary<string, MapNodeData> Generate(List<MapConfig> rowConfigs, int seed = 0)
@@ -13,48 +16,33 @@ public static class MapGenerator
             Debug.LogError("MapConfig table is empty.");
             return null;
         }
+
+        var configs = rowConfigs.OrderBy(c => c.Row).ToList();
         var rng = new System.Random(seed);
         var nodes = new Dictionary<string, MapNodeData>();
 
-        // 1. 生成所有节点
-        for (int rowIdx = 0; rowIdx < rowConfigs.Count; rowIdx++)
+        // 1. 先创建节点和连接（参考 StS：路径先定，房间类型后分配）
+        for (int rowIdx = 0; rowIdx < configs.Count; rowIdx++)
         {
-            var rowCfg = rowConfigs[rowIdx];
+            var rowCfg = configs[rowIdx];
             foreach (int col in rowCfg.ColumnPositions)
             {
                 var node = new MapNodeData(rowIdx, col);
-                // 最后一行强制 Boss（仅第一个列节点，其余可设为精英或战斗）
-                if (rowIdx == rowConfigs.Count - 1)
-                {
-                    node.Type = (col == rowCfg.ColumnPositions[0]) ? MapNodeType.Boss : MapNodeType.Elite;
-                }
-                else
-                {
-                    node.Type = WeightedRandom.PickType(rowCfg, rng);
-                }
-                // if (node.Type == MapNodeType.Battle || node.Type == MapNodeType.Elite || node.Type == MapNodeType.Boss)
-                // {
-                //     node.EnemyIds = new List<int> { 1 };
-                // }
                 nodes.Add(node.Id, node);
             }
         }
 
-        // 2. 建立行间连接（保证连通性）
-        for (int row = 0; row < rowConfigs.Count - 1; row++)
+        for (int row = 0; row < configs.Count - 1; row++)
         {
             var curRowNodes = nodes.Values.Where(n => n.Row == row).ToList();
             var nextRowNodes = nodes.Values.Where(n => n.Row == row + 1).ToList();
-            // 为每个当前节点随机连接下一行的 1~2 个节点（确保连通）
             foreach (var cur in curRowNodes)
             {
                 int count = rng.Next(1, Mathf.Min(3, nextRowNodes.Count + 1));
-                // 简单随机取 count 个不同节点（需确保不重复）
                 var shuffled = nextRowNodes.OrderBy(x => rng.NextDouble()).Take(count).ToList();
                 foreach (var next in shuffled)
                     cur.NextNodes.Add(next.Id);
             }
-            // 确保下一行每个节点至少被一个上一行节点连接
             foreach (var next in nextRowNodes)
             {
                 if (!curRowNodes.Any(c => c.NextNodes.Contains(next.Id)))
@@ -66,15 +54,98 @@ public static class MapGenerator
             }
         }
 
-        // 3. 标记起始节点
-        if (nodes.TryGetValue("0_0", out var startRowNode))
+        // 2. 父节点索引，供放置规则检查路径和分叉
+        var parents = new Dictionary<string, List<MapNodeData>>();
+        foreach (var node in nodes.Values)
+            parents[node.Id] = nodes.Values.Where(p => p.NextNodes.Contains(node.Id)).ToList();
+
+        // 3. 固定行：第一行起点，最后一行 Boss（额外节点为精英）
+        int lastRow = configs.Count - 1;
+        var assigned = new HashSet<string>();
+        foreach (var node in nodes.Values.Where(n => n.Row == 0))
         {
-            startRowNode.IsStart = true;
-            startRowNode.IsLocked = false;
-            startRowNode.Type = MapNodeType.Start;
+            node.Type = MapNodeType.Start;
+            node.IsStart = true;
+            node.IsLocked = false;
+            assigned.Add(node.Id);
+        }
+        var lastRowNodes = nodes.Values.Where(n => n.Row == lastRow).OrderBy(n => n.Column).ToList();
+        for (int i = 0; i < lastRowNodes.Count; i++)
+        {
+            lastRowNodes[i].Type = i == 0 ? MapNodeType.Boss : MapNodeType.Elite;
+            assigned.Add(lastRowNodes[i].Id);
+        }
+
+        // 4. 按配置比例生成房间类型列表并打乱（房间数量固定，所以每张图的配比稳定）
+        var randomNodes = nodes.Values
+            .Where(n => n.Row > 0 && n.Row < lastRow)
+            .OrderBy(n => n.Row)
+            .ThenBy(n => n.Column)
+            .ToList();
+        var bag = WeightedRandom.BuildRoomBag(configs, randomNodes.Count, rng);
+
+        // 5. 逐行逐列分配：取列表中第一个不违反规则的房间，若一个都没有则为普通战斗
+        foreach (var node in randomNodes)
+        {
+            MapNodeType selected = MapNodeType.Battle;
+            for (int i = 0; i < bag.Count; i++)
+            {
+                var candidate = bag[i];
+                if (!CanPlace(node, candidate, nodes, parents, assigned))
+                    continue;
+
+                selected = candidate;
+                bag.RemoveAt(i);
+                break;
+            }
+            node.Type = selected;
+            assigned.Add(node.Id);
         }
 
         return nodes;
     }
 
+    private static bool CanPlace(
+        MapNodeData node,
+        MapNodeType candidate,
+        Dictionary<string, MapNodeData> nodes,
+        Dictionary<string, List<MapNodeData>> parents,
+        HashSet<string> assigned)
+    {
+        // 起点后的第 1 行只出普通战斗，保证开局先打一场普通战斗
+        if (node.Row < 2 && candidate != MapNodeType.Battle)
+            return false;
+
+        // 精英不能出现在前两行（第 1、2 行之后才可能出现）
+        if (candidate == MapNodeType.Elite && node.Row < 3)
+            return false;
+
+        var myParents = parents[node.Id];
+        bool isShopOrRest = candidate == MapNodeType.Shop || candidate == MapNodeType.Rest;
+
+        foreach (var parent in myParents)
+        {
+            // StS 规则：休息、商店、精英不能紧跟在同类型房间后面
+            if (candidate != MapNodeType.Battle && candidate != MapNodeType.Event
+                && parent.Type == candidate)
+                return false;
+
+            // 更严格一点：任意商店/休息后面都不能再直接接商店或休息
+            if (isShopOrRest && (parent.Type == MapNodeType.Shop || parent.Type == MapNodeType.Rest))
+                return false;
+        }
+
+        // StS 规则：从同一个父节点分叉出来的两个房间（siblings）尽量不同类型
+        foreach (var parent in myParents)
+        {
+            foreach (var childId in parent.NextNodes)
+            {
+                if (childId == node.Id || !assigned.Contains(childId)) continue;
+                if (nodes[childId].Type == candidate)
+                    return false;
+            }
+        }
+
+        return true;
+    }
 }

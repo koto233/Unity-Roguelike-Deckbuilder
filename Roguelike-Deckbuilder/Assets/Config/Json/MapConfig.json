@@ -18,10 +18,10 @@
       0,
       2
     ],
-    "BattleWeight": 80,
-    "EliteWeight": 10,
-    "RestWeight": 10,
-    "ShopWeight": 10,
+    "BattleWeight": 64,
+    "EliteWeight": 13,
+    "RestWeight": 12,
+    "ShopWeight": 11,
     "EventWeight": 0
   },
   {
@@ -32,10 +32,10 @@
       1,
       3
     ],
-    "BattleWeight": 70,
-    "EliteWeight": 20,
-    "RestWeight": 10,
-    "ShopWeight": 10,
+    "BattleWeight": 64,
+    "EliteWeight": 13,
+    "RestWeight": 12,
+    "ShopWeight": 11,
     "EventWeight": 0
   },
   {
@@ -45,10 +45,10 @@
       1,
       3
     ],
-    "BattleWeight": 60,
-    "EliteWeight": 30,
-    "RestWeight": 10,
-    "ShopWeight": 10,
+    "BattleWeight": 64,
+    "EliteWeight": 13,
+    "RestWeight": 12,
+    "ShopWeight": 11,
     "EventWeight": 0
   },
   {
@@ -59,10 +59,10 @@
       1,
       3
     ],
-    "BattleWeight": 55,
-    "EliteWeight": 35,
-    "RestWeight": 15,
-    "ShopWeight": 15,
+    "BattleWeight": 64,
+    "EliteWeight": 13,
+    "RestWeight": 12,
+    "ShopWeight": 11,
     "EventWeight": 0
   },
   {
@@ -73,10 +73,10 @@
       1,
       3
     ],
-    "BattleWeight": 50,
-    "EliteWeight": 35,
-    "RestWeight": 20,
-    "ShopWeight": 20,
+    "BattleWeight": 64,
+    "EliteWeight": 13,
+    "RestWeight": 12,
+    "ShopWeight": 11,
     "EventWeight": 0
   },
   {
@@ -87,10 +87,10 @@
       1,
       3
     ],
-    "BattleWeight": 35,
-    "EliteWeight": 35,
-    "RestWeight": 10,
-    "ShopWeight": 10,
+    "BattleWeight": 64,
+    "EliteWeight": 13,
+    "RestWeight": 12,
+    "ShopWeight": 11,
     "EventWeight": 0
   },
   {
@@ -100,10 +100,10 @@
       1,
       3
     ],
-    "BattleWeight": 0,
-    "EliteWeight": 0,
-    "RestWeight": 100,
-    "ShopWeight": 10,
+    "BattleWeight": 64,
+    "EliteWeight": 13,
+    "RestWeight": 12,
+    "ShopWeight": 11,
     "EventWeight": 0
   },
   {
